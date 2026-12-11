@@ -1,0 +1,7 @@
+# Keep a locally-installed node_modules (possibly from another OS) out of the image: the
+# Dockerfile installs its own with `npm ci`, and COPY . . would otherwise overwrite it.
+node_modules
+dist
+.vite
+*.tsbuildinfo
+npm-debug.log*

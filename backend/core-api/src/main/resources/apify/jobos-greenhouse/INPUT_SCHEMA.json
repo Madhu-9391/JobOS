@@ -1,0 +1,9 @@
+{
+  "title": "Public Greenhouse jobs", "type": "object", "schemaVersion": 1,
+  "properties": {
+    "jobTitles": {"title":"Target job titles","type":"array","editor":"stringList","items":{"type":"string"},"description":"Match any selected title."},
+    "boards": {"title":"Greenhouse board tokens","type":"array","editor":"stringList","items":{"type":"string"},"description":"Employer board identifiers from their public Greenhouse careers URLs."},
+    "maxItems": {"title":"Maximum matches","type":"integer","minimum":1,"maximum":500,"default":100,"description":"Stop after this many matching jobs."}
+  },
+  "required":["jobTitles","boards"]
+}

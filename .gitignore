@@ -1,0 +1,78 @@
+# Environment
+.env
+
+# Backend
+backend/*/build/
+backend/*/.gradle/
+backend/*/out/
+*.jar
+!gradle-wrapper.jar
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+*.tsbuildinfo
+
+# Automation service
+automation/node_modules/
+automation/dist/
+
+# Local backups written by `make backup` (they hold user data)
+backups/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# OS
+.DS_Store
+
+# Logs
+*.log
+
+## Private credentials and local artifacts
+**/.env
+**/.env.*
+!**/.env.example
+**/*.pem
+**/*.p12
+**/*.pfx
+**/*.key
+**/id_rsa
+**/id_ed25519
+**/*credentials*.json
+**/*service-account*.json
+**/bin/
+*.class
+**/node_modules/
+**/dist/
+**/build/
+**/.gradle/
+**/.cache/
+**/coverage/
+**/playwright/.auth/
+**/.auth/
+**/storage-state*.json
+**/browser-profile/
+**/user-data-dir/
+**/test-results/
+**/playwright-report/
+**/*.sqlite
+**/*.sqlite3
+**/*.db
+*.log.*
+*.tmp
+*.bak
+Thumbs.db
+/.acceptance*.yml
+/verification/
+
+## Python build cache and private snapshots
+**/__pycache__/
+*.pyc
+*.pyo
+*.dump
+*.bundle
+**/.pytest_cache/

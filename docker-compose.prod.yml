@@ -1,0 +1,146 @@
+# Requires Docker Compose v2.24.4+ for the !reset merge tag used to remove base-file port publications.
+# Production overlay. Use together with the base file, never alone:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+# (or just `make prod-up`, which does exactly that plus the setup steps around it)
+#
+# What this changes vs. local dev:
+#   - Adds Caddy in front of everything, with fully automatic Let's Encrypt TLS for
+#     whatever domain is in $DOMAIN - no certbot, no manual renewal cron job.
+#   - Removes core-api's and frontend's direct host port publishing (8080/5173) - Caddy is
+#     the only public entry point now, reaching them over the internal Docker network instead.
+#   - Flips JOBOS_COOKIE_SECURE on and points JOBOS_PUBLIC_BASE_URL at the real HTTPS domain.
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    container_name: jobos-caddy
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env to your real domain name before running this overlay}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      core-api:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+    networks:
+      jobos-net:
+        ipv4_address: 172.29.240.2
+
+  redis:
+    ports: !reset []
+
+  prometheus:
+    ports: !reset []
+
+  mailhog:
+    profiles: [development-mail]
+    ports: !reset []
+
+  promtail:
+    profiles: [unsafe-docker-log-collector]
+
+  postgres:
+    ports: !reset []
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a unique POSTGRES_PASSWORD in .env}
+
+  rabbitmq:
+    ports: !reset []
+    environment:
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Set a unique RABBITMQ_PASSWORD in .env}
+
+  minio:
+    ports: !reset []
+    environment:
+      RUSTFS_ACCESS_KEY: ${MINIO_ROOT_USER:?Set MINIO_ROOT_USER in .env}
+      RUSTFS_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?Set a unique MINIO_ROOT_PASSWORD in .env}
+
+  grafana:
+    ports: !reset []
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set a unique GRAFANA_ADMIN_PASSWORD in .env}
+
+  minio-init:
+    environment:
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:?Set MINIO_ROOT_USER in .env}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD in .env}
+
+  core-api:
+    networks:
+      jobos-net:
+        ipv4_address: 172.29.240.20
+    # No host port mapping in production - only Caddy reaches this, over jobos-net.
+    ports: !reset []
+    environment:
+      JOBOS_PRODUCTION_MODE: "true"
+      LOGGING_LEVEL_COM_JOBOS: INFO
+      SMTP_HOST: ${SMTP_HOST:?Configure real SMTP host}
+      SMTP_PORT: ${SMTP_PORT:?Configure SMTP port}
+      SMTP_AUTH: "true"
+      SMTP_STARTTLS: "true"
+      SMTP_USERNAME: ${SMTP_USERNAME:?Configure SMTP username}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:?Configure SMTP password}
+      JOBOS_EMAIL_FROM: ${JOBOS_EMAIL_FROM:?Configure verified sender}
+      JOBOS_TRUSTED_PROXY_IPS: "172.29.240.2"
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD in .env}
+      AUTOMATION_API_TOKEN: ${AUTOMATION_API_TOKEN:?Set a unique AUTOMATION_API_TOKEN in .env}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set a unique GRAFANA_ADMIN_PASSWORD in .env}
+      JWT_SECRET: ${JWT_SECRET:?Set a random JWT_SECRET of at least 32 characters in .env}
+      JOBOS_SECURITY_ENCRYPTION_KEY: ${JOBOS_ENCRYPTION_KEY:?Set a base64-encoded 32-byte JOBOS_ENCRYPTION_KEY in .env}
+      JOBOS_COOKIE_SECURE: "true"
+      JOBOS_PUBLIC_BASE_URL: https://${DOMAIN:?Set DOMAIN in .env}
+      JOBOS_FRONTEND_URL: https://${DOMAIN:?Set DOMAIN in .env}
+      JOBOS_FRONTEND_BASE_URL: https://${DOMAIN:?Set DOMAIN in .env}
+      SERVER_ERROR_INCLUDE_MESSAGE: "never"
+      SERVER_ERROR_INCLUDE_BINDING_ERRORS: "never"
+      SERVER_ERROR_INCLUDE_STACKTRACE: "never"
+
+  automation:
+    networks:
+      jobos-net:
+        ipv4_address: 172.29.240.10
+    environment:
+      JOBOS_PRODUCTION_MODE: "true"
+      AUTOMATION_API_TOKEN: ${AUTOMATION_API_TOKEN:?Set a unique AUTOMATION_API_TOKEN in .env}
+      MODEL_PROXY_TOKEN: ${MODEL_PROXY_TOKEN:?Set a unique MODEL_PROXY_TOKEN in .env}
+
+  model-proxy:
+    networks:
+      jobos-net:
+        ipv4_address: 172.29.240.31
+    environment:
+      JOBOS_PRODUCTION_MODE: "true"
+      MODEL_PROXY_TOKEN: ${MODEL_PROXY_TOKEN:?Set a unique MODEL_PROXY_TOKEN in .env}
+
+  ollama:
+    ports: !reset []
+    networks:
+      jobos-net:
+        ipv4_address: 172.29.240.30
+
+  frontend:
+    # Same here - Caddy is the only public entry point.
+    ports: !reset []
+    build:
+      args:
+        VITE_API_BASE_URL: https://${DOMAIN:?Set DOMAIN in .env}
+
+networks:
+  jobos-net:
+    enable_ipv6: false
+    ipam:
+      config:
+        - subnet: 172.29.240.0/24
+
+volumes:
+  caddy-data:
+  caddy-config:

@@ -1,0 +1,2 @@
+Set shell = CreateObject("WScript.Shell")
+shell.Run Chr(34) & "C:\Program Files\nodejs\node.exe" & Chr(34) & " " & Chr(34) & "D:\Projects\Python\JobOS-runtime-integration-remediation\jobos\automation\browser-helper.mjs" & Chr(34), 0, False

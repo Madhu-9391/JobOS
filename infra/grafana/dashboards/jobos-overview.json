@@ -1,0 +1,267 @@
+{
+  "title": "JobOS Overview",
+  "uid": "jobos-overview",
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Jobs ingested (by source)",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "sum by (source) (increase(jobos_jobs_ingested_total[1h]))",
+          "legendFormat": "{{source}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "ATS scores computed (by priority)",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "sum by (priority) (increase(jobos_ats_scored_total[1h]))",
+          "legendFormat": "{{priority}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Resumes tailored (met ATS>=85 target?)",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "targets": [
+        {
+          "expr": "sum by (met_ats_target) (increase(jobos_resumes_tailored_total[1h]))",
+          "legendFormat": "met target: {{met_ats_target}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Applications created (by source)",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "targets": [
+        {
+          "expr": "sum by (source) (increase(jobos_applications_created_total[1h]))",
+          "legendFormat": "{{source}}"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Referrals sent (success vs failed)",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 16
+      },
+      "targets": [
+        {
+          "expr": "sum by (status) (increase(jobos_referrals_sent_total[1h]))",
+          "legendFormat": "{{status}}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Beast Mode: agent task outcomes",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 16
+      },
+      "targets": [
+        {
+          "expr": "sum by (outcome) (increase(jobos_beastmode_agent_tasks_total[1h]))",
+          "legendFormat": "{{outcome}}"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Beast Mode runs triggered",
+      "type": "stat",
+      "gridPos": {
+        "h": 6,
+        "w": 6,
+        "x": 0,
+        "y": 24
+      },
+      "targets": [
+        {
+          "expr": "sum(increase(jobos_beastmode_runs_total[24h]))"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "HTTP request rate (req/s)",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 30
+      },
+      "targets": [
+        {
+          "expr": "sum by (uri) (rate(http_server_requests_seconds_count{job=\"core-api\"}[5m]))",
+          "legendFormat": "{{uri}}"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "HTTP p95 latency",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 30
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, uri) (rate(http_server_requests_seconds_bucket{job=\"core-api\"}[5m])))",
+          "legendFormat": "{{uri}}"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "JVM heap used",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 38
+      },
+      "targets": [
+        {
+          "expr": "jvm_memory_used_bytes{job=\"core-api\", area=\"heap\"}",
+          "legendFormat": "{{id}}"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "Process CPU usage",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 38
+      },
+      "targets": [
+        {
+          "expr": "process_cpu_usage{job=\"core-api\"}"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "Resume tailoring duration (avg, seconds)",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 46
+      },
+      "targets": [
+        {
+          "expr": "rate(jobos_resume_tailoring_duration_seconds_sum[10m]) / rate(jobos_resume_tailoring_duration_seconds_count[10m])",
+          "legendFormat": "avg duration"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "title": "AI calls by provider / task (success vs failure)",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 54
+      },
+      "targets": [
+        {
+          "expr": "sum by (provider, task, success) (increase(jobos_ai_calls_total[1h]))",
+          "legendFormat": "{{provider}} / {{task}} / ok={{success}}"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "title": "AI call latency (avg, seconds)",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 54
+      },
+      "targets": [
+        {
+          "expr": "rate(jobos_ai_call_duration_seconds_sum[10m]) / rate(jobos_ai_call_duration_seconds_count[10m])",
+          "legendFormat": "avg latency"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "title": "AI tokens by provider / type",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 62
+      },
+      "targets": [
+        {
+          "expr": "sum by (provider, type) (increase(jobos_ai_tokens_total[1h]))",
+          "legendFormat": "{{provider}} {{type}}"
+        }
+      ]
+    }
+  ]
+}

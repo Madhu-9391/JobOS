@@ -1,0 +1,45 @@
+# Caddy automatically provisions and renews a real Let's Encrypt TLS certificate for
+# whatever domain is in {$DOMAIN} - no manual certbot setup, no cron renewal job, no
+# separate cert-management step. This is the entire TLS configuration for production.
+{$DOMAIN} {
+	# Internal monitoring endpoints are consumed directly by Prometheus on the Docker
+	# network. Do not publish actuator health/metrics information on the public domain.
+	handle /actuator/* {
+		respond "Not Found" 404
+	}
+
+	# WebSocket + REST API traffic (notifications, and everything under /api)
+	handle /api/browser-agent/worker/result {
+		request_body {
+			max_size 16MB
+		}
+		reverse_proxy core-api:8080
+	}
+	handle /api/* {
+		reverse_proxy core-api:8080
+	}
+	handle /ws/* {
+		reverse_proxy core-api:8080
+	}
+	handle /oauth2/* {
+		reverse_proxy core-api:8080
+	}
+	handle /login/oauth2/* {
+		reverse_proxy core-api:8080
+	}
+
+	# Everything else goes to the frontend's static build
+	handle {
+		reverse_proxy frontend:80
+	}
+
+	encode gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+}
